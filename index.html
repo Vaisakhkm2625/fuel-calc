@@ -3,367 +3,892 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Fuel Usage Calculator</title>
-<meta name="theme-color" content="#0f172a">
+<title>Fuel Calculator</title>
+<meta name="theme-color" content="#0d0f1d">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-  :root{
-    --bg:#0f172a; --card:#1e293b; --card2:#273549; --accent:#38bdf8; --accent2:#22c55e;
-    --text:#e2e8f0; --muted:#94a3b8; --border:#334155;
+  :root {
+    --bg-dark: #0a0b14;
+    --card-bg: #131728;
+    --border-color: #232943;
+    --text-primary: #ffffff;
+    --text-secondary: #8a94b8;
+    --accent-cyan: #22d3ee;
+    --accent-green: #22c55e;
+    --accent-purple: #8b5cf6;
+    --grad-button: linear-gradient(90deg, #f97316 0%, #d946ef 50%, #8b5cf6 100%);
+    --grad-card-1: linear-gradient(135deg, #064e3b 0%, #0d2a2a 100%);
+    --grad-card-2: linear-gradient(135deg, #1e1b4b 0%, #17153b 100%);
   }
-  *{box-sizing:border-box; margin:0; padding:0;}
-  body{
-    font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
-    background:var(--bg); color:var(--text); min-height:100vh; line-height:1.5;
-    padding:24px 16px 60px;
+
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+
+  body {
+    background-color: var(--bg-dark);
+    color: var(--text-primary);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 16px;
   }
-  .wrap{max-width:760px; margin:0 auto;}
-  h1{font-size:1.5rem; display:flex; align-items:center; gap:10px;}
-  h1 small{font-size:.9rem; color:var(--muted); font-weight:400;}
-  .sub{color:var(--muted); margin:6px 0 20px; font-size:.95rem;}
 
-  .card{
-    background:var(--card); border:1px solid var(--border); border-radius:14px;
-    padding:18px; margin-bottom:16px;
+  .app-container {
+    width: 100%;
+    max-width: 420px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    position: relative;
+    padding-bottom: 70px;
   }
-  .card h2{font-size:.95rem; text-transform:uppercase; letter-spacing:.08em; color:var(--accent); margin-bottom:14px;}
-  .row{display:flex; gap:12px; flex-wrap:wrap;}
-  .row .field{flex:1; min-width:150px;}
-  label{display:block; font-size:.82rem; color:var(--muted); margin-bottom:6px;}
 
-  input[type=number], input[type=text], select{
-    width:100%; padding:9px 11px; font-size:1rem; color:var(--text);
-    background:var(--card2); border:1px solid var(--border); border-radius:8px; outline:none;
+  /* Header */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
   }
-  input:focus, select:focus{border-color:var(--accent);}
-
-  /* slider */
-  .slider-group{display:flex; align-items:center; gap:14px;}
-  .slider-group input[type=range]{flex:1; accent-color:var(--accent);}
-
-  .msg{background:var(--card2); border:1px solid var(--border); border-radius:10px; padding:12px 14px; margin-top:12px; font-size:.85rem; color:var(--muted);}
-  .stat{background:var(--card2); border:1px solid var(--border); border-radius:10px; padding:14px; text-align:center; flex:1; min-width:130px;}
-  .stat .v{font-size:1.5rem; font-weight:700; color:var(--accent); word-break:break-word;}
-  .stat .v.green{color:var(--accent2);}
-  .stat .l{font-size:.75rem; color:var(--muted); margin-top:4px;}
-  .stats{display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;}
-
-  button{
-    background:var(--accent); color:#0f172a; font-weight:600; border:none; border-radius:8px;
-    padding:10px 14px; font-size:.9rem; cursor:pointer;
+  .header-title-group {
+    display: flex;
+    flex-direction: column;
   }
-  button:hover{filter:brightness(1.1);}
-  button:disabled{opacity:.6; cursor:not-allowed;}
-  button.ghost{background:transparent; border:1px solid var(--border); color:var(--text);}
+  .header h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
+  .header h1 span {
+    color: var(--accent-cyan);
+  }
+  .header p {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+  }
+  .icon-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-primary);
+    font-size: 1.5rem;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 8px;
+  }
+  .icon-btn:hover { background: var(--border-color); }
 
-  .hint{font-size:.78rem; color:var(--muted); margin-top:8px;}
-  .hint a{color:var(--accent);}
-  .km-mi{font-size:.78rem; color:var(--muted);}
-  .divider{border-top:1px dashed var(--border); margin:16px 0;}
-  .toolbar{display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap;}
+  /* Info Header Cards (Price & Mileage) */
+  .info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .info-card {
+    border-radius: 18px;
+    padding: 14px;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .info-card.price { background: var(--grad-card-1); }
+  .info-card.mileage { background: var(--grad-card-2); }
+
+  .card-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.8);
+    letter-spacing: 0.5px;
+  }
+  .card-label-icon {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+  }
+  .price .card-label-icon { background: #f59e0b; color: #fff; }
+  .mileage .card-label-icon { background: #8b5cf6; color: #fff; }
+
+  .card-value {
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin-top: 8px;
+  }
+  .bg-watermark {
+    position: absolute;
+    right: -10px;
+    bottom: -10px;
+    font-size: 4rem;
+    opacity: 0.08;
+    pointer-events: none;
+  }
+
+  /* Main Form Section */
+  .section-title {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: -4px;
+  }
+
+  .input-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .input-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .input-card label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .input-card input {
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text-primary);
+    font-size: 1.5rem;
+    font-weight: 700;
+    width: 100%;
+    margin-top: 8px;
+  }
+
+  /* Quick Distance Bar (green) */
+  .quick-bar {
+    background: rgba(34, 197, 94, 0.1);
+    border: 1px solid rgba(34, 197, 94, 0.45);
+    border-radius: 14px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .quick-bar .qb-icon {
+    font-size: 1.2rem;
+    line-height: 1;
+  }
+  .quick-bar .qb-col {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+  }
+  .quick-bar .qb-col.right { text-align: right; align-items: flex-end; }
+  .quick-bar .qb-label {
+    font-size: 0.58rem;
+    letter-spacing: 1px;
+    color: rgba(34, 197, 94, 0.9);
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .quick-bar .qb-value {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--accent-green);
+  }
+  .quick-bar .qb-divider {
+    width: 1px;
+    height: 30px;
+    background: rgba(34, 197, 94, 0.3);
+  }
+
+  /* Primary Action Button */
+  .add-btn {
+    background: var(--grad-button);
+    border: none;
+    border-radius: 30px;
+    padding: 14px;
+    color: #fff;
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+    box-shadow: 0 4px 20px rgba(236, 72, 153, 0.3);
+    transition: transform 0.1s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .add-btn:active { transform: scale(0.98); }
+
+  /* Fuel Level Visualizer */
+  .gauge-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    padding: 20px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .gauge-svg {
+    width: 100%;
+    max-width: 260px;
+    height: 120px;
+  }
+  .gauge-text {
+    font-size: 0.75rem;
+    letter-spacing: 1px;
+    color: var(--text-secondary);
+    font-weight: 700;
+    margin-top: -10px;
+  }
+
+  /* Distance Reading Display */
+  .distance-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 18px;
+    padding: 16px;
+  }
+  .distance-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    margin-bottom: 12px;
+  }
+  .odometer-wrapper {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .odo-digit {
+    background: #090c19;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    width: 38px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+    font-weight: 800;
+    color: #fff;
+  }
+  .odo-digit.highlight {
+    background: #2e1065;
+    border-color: #7c3aed;
+    color: #c084fc;
+  }
+  .unit-text {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    margin-left: 6px;
+  }
+
+  /* Views */
+  .view { display: none; }
+  .view.active { display: flex; flex-direction: column; gap: 16px; }
+
+  /* History View */
+  .history-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: -4px;
+  }
+  .history-head h2 { font-size: 1.05rem; }
+  .ghost-btn {
+    background: transparent;
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    border-radius: 30px;
+    padding: 8px 14px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+  .ghost-btn:hover { border-color: var(--accent-green); color: var(--accent-green); }
+  .history-summary {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .hist-stat {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    padding: 12px 14px;
+  }
+  .hist-stat .hs-label {
+    font-size: 0.58rem;
+    letter-spacing: 1px;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .hist-stat .hs-value {
+    font-size: 1.3rem;
+    font-weight: 800;
+    margin-top: 3px;
+  }
+  .hist-stat .hs-value.green { color: var(--accent-green); }
+  .history-list { display: flex; flex-direction: column; gap: 10px; }
+  .history-item {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .history-item .hi-main { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+  .history-item .hi-date { font-size: 0.68rem; color: var(--text-secondary); }
+  .history-item .hi-cost { font-size: 1.05rem; font-weight: 700; }
+  .history-item .hi-sub {
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+    display: flex;
+    gap: 12px;
+  }
+  .history-item .hi-del {
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    font-size: 1.15rem;
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 8px;
+    line-height: 1;
+  }
+  .history-item .hi-del:hover { color: #ef4444; background: rgba(239, 68, 68, 0.1); }
+  .history-empty {
+    background: var(--card-bg);
+    border: 1px dashed var(--border-color);
+    border-radius: 14px;
+    padding: 26px 16px;
+    text-align: center;
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+  }
+
+  /* Bottom Nav */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 420px;
+    background: rgba(19, 23, 40, 0.95);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-around;
+    padding: 8px;
+    border-radius: 20px 20px 0 0;
+    z-index: 50;
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 16px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    text-decoration: none;
+    background: transparent;
+    border: none;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .nav-item.active {
+    background: var(--grad-button);
+    color: #fff;
+    font-weight: 600;
+  }
+
+  /* Right Sidebar Drawer */
+  .sidebar-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(4px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+    z-index: 99;
+  }
+  .sidebar-overlay.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .sidebar {
+    position: fixed;
+    top: 0; right: -300px; width: 280px; height: 100%;
+    background: #131728;
+    border-left: 1px solid var(--border-color);
+    padding: 24px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    transition: right 0.3s ease;
+    z-index: 100;
+  }
+  .sidebar.open { right: 0; }
+  .sidebar-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 12px;
+  }
+  .sidebar-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .sidebar-field label {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+  }
+  .sidebar-field input {
+    background: #090c19;
+    border: 1px solid var(--border-color);
+    padding: 10px;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 1rem;
+    outline: none;
+  }
+  .sidebar-field input:focus {
+    border-color: var(--accent-cyan);
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>Fuel Usage Calculator <small>miles &amp; km</small></h1>
-  <p class="sub">Work out how far you can travel on a tank of fuel, or how much fuel you need for a trip.</p>
 
-  <!-- ============ SETTINGS ============ -->
-  <div class="card">
-    <h2>Settings</h2>
-    <div class="row">
-      <div class="field" style="min-width:200px;">
-        <label for="mileage">Vehicle mileage</label>
-        <div class="slider-group">
-          <input type="range" id="mileageSlider" min="1" max="80" step="0.5" value="18">
-          <input type="number" id="mileage" min="0" step="0.1" value="18" style="max-width:110px">
+<div class="app-container">
+  <!-- Header -->
+  <header class="header">
+    <div class="header-title-group">
+      <h1>Fuel <span>Calculator</span></h1>
+      <p>Calculate. Track. Save More.</p>
+    </div>
+    <button class="icon-btn" id="openSidebarBtn" aria-label="Settings">⋮</button>
+  </header>
+
+  <!-- Home View -->
+  <div class="view active" id="viewHome">
+    <!-- Info Display Cards -->
+    <div class="info-grid">
+      <div class="info-card price">
+        <div class="card-label">
+          <span class="card-label-icon">₹</span> PRICE (₹)
         </div>
-        <div class="hint">km per litre (km/L).</div>
+        <div class="card-value" id="displayPrice">105</div>
+        <div class="bg-watermark">₹</div>
       </div>
-      <div class="field">
-        <label for="fuelType">Fuel type</label>
-        <select id="fuelType">
-          <option value="petrol">Petrol</option>
-          <option value="diesel">Diesel</option>
-        </select>
+      <div class="info-card mileage">
+        <div class="card-label">
+          <span class="card-label-icon">⚡</span> MILEAGE (km/l)
+        </div>
+        <div class="card-value" id="displayMileage">18</div>
+        <div class="bg-watermark">⛽</div>
       </div>
     </div>
-    <div class="row" style="margin-top:14px;">
-      <div class="field" style="max-width:340px;">
-        <label for="price">Fuel price (&#8377;/litre)</label>
-        <input type="number" id="price" min="0" step="0.01" value="105">
-        <div class="hint">Enter the current price per litre to see fuel costs.</div>
+
+    <div class="section-title">Amount</div>
+
+    <!-- Interactive Input Fields -->
+    <div class="input-grid">
+      <div class="input-card">
+        <label>👛 CASH SPENT (₹)</label>
+        <input type="number" id="cashInput" value="0" min="0" step="1" inputmode="decimal">
+      </div>
+      <div class="input-card">
+        <label>💧 LITERS</label>
+        <input type="number" id="litersInput" value="0" min="0" step="0.01" inputmode="decimal">
+      </div>
+    </div>
+
+    <!-- Green Quick Distance Bar -->
+    <div class="quick-bar">
+      <span class="qb-icon">🛣️</span>
+      <div class="qb-col">
+        <span class="qb-label">Distance to cover</span>
+        <span class="qb-value" id="quickKm">0 km</span>
+      </div>
+      <div class="qb-divider"></div>
+      <div class="qb-col right">
+        <span class="qb-label">Odo target</span>
+        <span class="qb-value" id="quickOdo">0 km</span>
+      </div>
+    </div>
+
+    <!-- Add Entry Button -->
+    <button class="add-btn" id="addEntryBtn">+ Add Entry</button>
+
+    <!-- Gauge Section -->
+    <div class="gauge-card">
+      <svg class="gauge-svg" viewBox="0 0 200 110">
+        <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#232943" stroke-width="12" stroke-linecap="round"/>
+        <path id="gaugeArc" d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="url(#gaugeGrad)" stroke-width="12" stroke-dasharray="251" stroke-dashoffset="251" stroke-linecap="round"/>
+        <defs>
+          <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#ef4444"/>
+            <stop offset="50%" stop-color="#eab308"/>
+            <stop offset="100%" stop-color="#22c55e"/>
+          </linearGradient>
+        </defs>
+        <text x="32" y="95" fill="#ef4444" font-size="12" font-weight="bold">E</text>
+        <text x="162" y="95" fill="#22c55e" font-size="12" font-weight="bold">F</text>
+        <circle id="gaugeNeedle" cx="100" cy="100" r="6" fill="#22c55e" />
+      </svg>
+      <div class="gauge-text">FUEL LEVEL</div>
+    </div>
+
+    <!-- Travel Meter Display -->
+    <div class="distance-card">
+      <div class="distance-header">
+        📍 DISTANCE WE CAN TRAVEL / METER (km)
+      </div>
+      <div class="odometer-wrapper" id="odometerDisplay">
+        <!-- Odometer Digits Rendered Here dynamically -->
       </div>
     </div>
   </div>
 
-  <!-- ============ FUEL ON HAND ============ -->
-  <div class="card">
-    <h2>Fuel on hand</h2>
-    <div class="row">
-      <div class="field">
-        <label for="fuelWat">Fuel pumped (litres)</label>
-        <input id="fuelWat" type="number" min="0" step="0.5" value="10">
-      </div>
-      <div class="field">
-        <label for="fuelCost">Amount spent (&#8377;)</label>
-        <input id="fuelCost" type="number" min="0" step="1">
-        <div class="hint">Type litres <i>or</i> rupees — the other updates automatically from the fuel price.</div>
-      </div>
+  <!-- History View -->
+  <div class="view" id="viewHistory">
+    <div class="section-title">History</div>
+    <div class="history-head">
+      <h2>Recorded Fills</h2>
+      <button class="ghost-btn" id="clearHistoryBtn">Clear</button>
     </div>
-    <div class="stats">
-      <div class="stat"><div class="v" id="dCoverKm">—</div><div class="l">Distance you can cover <b>km</b></div></div>
-      <div class="stat"><div class="v green" id="dCoverMi">—</div><div class="l">Distance you can cover <b>miles</b></div></div>
-      <div class="stat"><div class="v" id="dCost">—</div><div class="l">Current fill cost (&#8377;)</div></div>
+    <div class="history-summary">
+      <div class="hist-stat"><div class="hs-label">Fills</div><div class="hs-value" id="hsCount">0</div></div>
+      <div class="hist-stat"><div class="hs-label">Fuel (L)</div><div class="hs-value" id="hsLitres">0</div></div>
+      <div class="hist-stat"><div class="hs-label">Spent (₹)</div><div class="hs-value" id="hsCost">0</div></div>
+      <div class="hist-stat"><div class="hs-label">Distance</div><div class="hs-value green" id="hsKm">0 km</div></div>
     </div>
+    <div class="history-list" id="historyList"></div>
   </div>
+</div>
 
-  <!-- ============ RUNNING TOTAL ============ -->
-  <div class="card">
-    <h2>Running total</h2>
-    <div class="toolbar">
-      <button id="btnRecord" type="button">Record this fill</button>
-      <button class="ghost" id="btnReset" type="button">Clear history</button>
-    </div>
-    <div class="msg" id="fillList" style="margin-top:12px;">No fills recorded yet.</div>
-    <div class="stats">
-      <div class="stat"><div class="v" id="cmCount">0</div><div class="l">Fills</div></div>
-      <div class="stat"><div class="v" id="cmTotalCost">—</div><div class="l">Total spent (&#8377;)</div></div>
-      <div class="stat"><div class="v" id="cmTotalLitres">—</div><div class="l">Total fuel (litres)</div></div>
-      <div class="stat"><div class="v green" id="cmTotalKm">—</div><div class="l">Cumulative distance <b>km</b></div></div>
-      <div class="stat"><div class="v green" id="cmTotalMi">—</div><div class="l">Cumulative distance <b>miles</b></div></div>
-    </div>
+<!-- Bottom Navigation Bar -->
+<nav class="bottom-nav">
+  <button class="nav-item active" id="navHome">🏠 Home</button>
+  <button class="nav-item" id="navHistory">📜 History</button>
+  <button class="nav-item" id="navSettings">⚙️ Settings</button>
+</nav>
+
+<!-- Right Settings Sidebar Drawer -->
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <h3>Settings</h3>
+    <button class="icon-btn" id="closeSidebarBtn">✕</button>
   </div>
-
-  <!-- ============ TRIP NEED ============ -->
-  <div class="card">
-    <h2>Plan a trip</h2>
-    <div class="row">
-      <div class="field">
-        <label for="tripKm">Distance to cover (km)</label>
-        <input id="tripKm" type="number" min="0" step="1" value="30">
-      </div>
-    </div>
-    <div class="stats">
-      <div class="stat"><div class="v" id="trFuel">—</div><div class="l">Fuel needed (litres)</div></div>
-      <div class="stat"><div class="v green" id="trCost">—</div><div class="l">Trip cost (&#8377;)</div></div>
-    </div>
+  <div class="sidebar-field">
+    <label for="priceInput">Fuel Price (₹ / Litre)</label>
+    <input type="number" id="priceInput" value="105" step="0.1" inputmode="decimal">
   </div>
-
-  <!-- ============ PROGRESS ============ -->
-  <div class="card">
-    <h2>Trip progress</h2>
-    <div class="field">
-      <label for="covered">Distance already covered</label>
-      <div class="slider-group">
-        <input type="range" id="coveredSlider" min="0" max="1000" step="1" value="0">
-        <input type="number" id="covered" min="0" step="1" value="0" style="max-width:140px">
-      </div>
-      <div class="hint">Slides from 0 up to the max distance your fuel can cover. With the fuel from "Fuel on hand" above.</div>
-    </div>
-    <div class="stats">
-      <div class="stat"><div class="v" id="usedFuel">—</div><div class="l">Fuel used (litres)</div></div>
-      <div class="stat"><div class="v" id="leftFuel">—</div><div class="l">Fuel remaining (litres)</div></div>
-      <div class="stat"><div class="v green" id="moreKm">—</div><div class="l">You can go <b>km</b> more</div></div>
-      <div class="stat"><div class="v green" id="moreMi">—</div><div class="l">You can go <b>miles</b> more</div></div>
-    </div>
+  <div class="sidebar-field">
+    <label for="mileageInput">Vehicle Mileage (km/L)</label>
+    <input type="number" id="mileageInput" value="18" step="0.1" inputmode="decimal">
   </div>
-
-  <p class="sub" style="text-align:center;">All values are saved in your browser and persist across refreshes.</p>
+  <div class="sidebar-field">
+    <label for="odometerInput">Current Vehicle Odometer (km)</label>
+    <input type="number" id="odometerInput" value="0" step="1" inputmode="numeric">
+  </div>
 </div>
 
 <script>
 (function(){
   "use strict";
-  var KM_TO_MILES = 0.62137119;
 
-  var $ = function(id){ return document.getElementById(id); };
-  var els = {
-    mileageSlider:$('mileageSlider'), mileage:$('mileage'),
-    fuelType:$('fuelType'), price:$('price'),
-    fuelWat:$('fuelWat'), fuelCost:$('fuelCost'),
-    stCoverKm:$('dCoverKm'), stCoverMi:$('dCoverMi'), stCost:$('dCost'),
-    tripKm:$('tripKm'), stTrFuel:$('trFuel'), stTrCost:$('trCost'),
-    coveredSlider:$('coveredSlider'), covered:$('covered'),
-    stUsedFuel:$('usedFuel'), stLeftFuel:$('leftFuel'),
-    stMoreKm:$('moreKm'), stMoreMi:$('moreMi'),
-    btnRecord:$('btnRecord'), btnReset:$('btnReset'),
-    cmCount:$('cmCount'), cmTotalCost:$('cmTotalCost'), cmTotalLitres:$('cmTotalLitres'),
-    cmTotalKm:$('cmTotalKm'), cmTotalMi:$('cmTotalMi'), fillList:$('fillList')
-  };
+  // Element Selectors
+  var priceInput = document.getElementById('priceInput');
+  var mileageInput = document.getElementById('mileageInput');
+  var odometerInput = document.getElementById('odometerInput');
+  var displayPrice = document.getElementById('displayPrice');
+  var displayMileage = document.getElementById('displayMileage');
+  var cashInput = document.getElementById('cashInput');
+  var litersInput = document.getElementById('litersInput');
+  var addEntryBtn = document.getElementById('addEntryBtn');
+  var odometerDisplay = document.getElementById('odometerDisplay');
+  var gaugeArc = document.getElementById('gaugeArc');
+  var quickKm = document.getElementById('quickKm');
+  var quickOdo = document.getElementById('quickOdo');
 
-  var FILLS_KEY = 'fuelCalc_fills_v1';
-  var fills = [];
+  // Views / Nav
+  var viewHome = document.getElementById('viewHome');
+  var viewHistory = document.getElementById('viewHistory');
+  var navHome = document.getElementById('navHome');
+  var navHistory = document.getElementById('navHistory');
+  var navSettings = document.getElementById('navSettings');
+
+  // History elements
+  var historyList = document.getElementById('historyList');
+  var clearHistoryBtn = document.getElementById('clearHistoryBtn');
+  var hsCount = document.getElementById('hsCount');
+  var hsLitres = document.getElementById('hsLitres');
+  var hsCost = document.getElementById('hsCost');
+  var hsKm = document.getElementById('hsKm');
+
+  // Sidebar Controls
+  var sidebar = document.getElementById('sidebar');
+  var sidebarOverlay = document.getElementById('sidebarOverlay');
+  var openSidebarBtn = document.getElementById('openSidebarBtn');
+  var closeSidebarBtn = document.getElementById('closeSidebarBtn');
+
+  function openDrawer(){
+    sidebar.classList.add('open');
+    sidebarOverlay.classList.add('open');
+  }
+  function closeDrawer(){
+    sidebar.classList.remove('open');
+    sidebarOverlay.classList.remove('open');
+  }
+
+  openSidebarBtn.addEventListener('click', openDrawer);
+  navSettings.addEventListener('click', function(e){ openDrawer(); });
+  closeSidebarBtn.addEventListener('click', closeDrawer);
+  sidebarOverlay.addEventListener('click', closeDrawer);
+
+  // ------------------ View Switching ------------------
+  function showView(name){
+    var isHome = (name === 'home');
+    viewHome.classList.toggle('active', isHome);
+    viewHistory.classList.toggle('active', !isHome);
+    navHome.classList.toggle('active', isHome);
+    navHistory.classList.toggle('active', !isHome);
+    if(!isHome) renderHistory();
+  }
+  navHome.addEventListener('click', function(){ showView('home'); });
+  navHistory.addEventListener('click', function(){ showView('history'); });
+
+  // ------------------ Settings Persistence ------------------
+  var SETTINGS_KEY = 'fuel_calc_settings_v2';
+  function loadSettings(){
+    try {
+      var s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+      if(s.price != null) priceInput.value = s.price;
+      if(s.mileage != null) mileageInput.value = s.mileage;
+      if(s.odometer != null) odometerInput.value = s.odometer;
+    } catch(e){}
+  }
+  function saveSettings(){
+    try {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+        price: parseFloat(priceInput.value) || 0,
+        mileage: parseFloat(mileageInput.value) || 0,
+        odometer: parseFloat(odometerInput.value) || 0
+      }));
+    } catch(e){}
+  }
+
+  loadSettings();
+
+  // ------------------ History Persistence ------------------
+  var FILLS_KEY = 'fuel_calc_fills_v1';
   function loadFills(){
-    try{ fills = JSON.parse(localStorage.getItem(FILLS_KEY) || '[]'); }catch(e){ fills = []; }
-    if(!Array.isArray(fills)) fills = [];
+    try {
+      var f = JSON.parse(localStorage.getItem(FILLS_KEY) || '[]');
+      fills = Array.isArray(f) ? f : [];
+    } catch(e){ fills = []; }
   }
   function saveFills(){
-    try{ localStorage.setItem(FILLS_KEY, JSON.stringify(fills)); }catch(e){}
+    try { localStorage.setItem(FILLS_KEY, JSON.stringify(fills)); } catch(e){}
   }
+  var fills = [];
   loadFills();
 
-  // ---------- persistence ----------
-  var LS_KEY = 'fuelCalc_v1';
-  function loadState(){
-    try{
-      var s = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
-      if(s.mileage!=null){ els.mileageSlider.value=s.mileage; els.mileage.value=s.mileage; }
-      if(s.price!=null) els.price.value=s.price;
-      if(s.fuelType!=null) els.fuelType.value=s.fuelType;
-      if(s.fuelWat!=null) els.fuelWat.value=s.fuelWat;
-      if(s.fuelCost!=null) els.fuelCost.value=s.fuelCost;
-      if(s.tripKm!=null) els.tripKm.value=s.tripKm;
-    }catch(e){}
-  }
-  function saveState(){
-    var s = {
-      mileage: parseFloat(els.mileageSlider.value),
-      price: parseFloat(els.price.value),
-      fuelType: els.fuelType.value,
-      fuelWat: els.fuelWat.value,
-      fuelCost: els.fuelCost.value,
-      tripKm: els.tripKm.value
-    };
-    try{ localStorage.setItem(LS_KEY, JSON.stringify(s)); }catch(e){}
-  }
-  loadState();
-
-  // ---------- units ----------
-  function kmToMiles(km){ return km * KM_TO_MILES; }
-  function fmt(n, d){
-    if(n == null || isNaN(n)) return '—';
+  // ------------------ Helpers ------------------
+  function fmtNum(n, d){
     d = d || 0;
-    return n.toLocaleString('en-IN',{maximumFractionDigits:d, minimumFractionDigits:d});
+    return n.toLocaleString('en-IN', { maximumFractionDigits: d });
   }
-  function g(d){ var x = parseFloat(d.value); return isNaN(x) ? 0 : x; }
-
-  // ---------- calculations ----------
-  function recalc(){
-    var mil = g(els.mileage);
-    var price = g(els.price);
-    var litres = g(els.fuelWat);
-
-    // fuel on hand
-    var coverKm = mil * litres;
-    els.stCoverKm.textContent = fmt(coverKm, 1);
-    els.stCoverMi.textContent = fmt(kmToMiles(coverKm), 1);
-    els.stCost.textContent = fmt(litres * price, 2);
-
-    // trip need
-    var tripKm = g(els.tripKm);
-    var need = mil > 0 ? tripKm / mil : 0;
-    els.stTrFuel.textContent = fmt(need, 2);
-    els.stTrCost.textContent = fmt(need * price, 0);
-
-    // progress
-    var maxCover = coverKm;
-    // clamp slider max
-    els.coveredSlider.max = Math.max(0, maxCover);
-    var cov = Math.min(coveredKmRef(), maxCover);
-    els.coveredSlider.value = cov; els.covered.value = cov;
-    var used = mil > 0 ? cov / mil : 0;
-    var left = Math.max(0, litres - used);
-    var moreKm = left * mil;
-    els.stUsedFuel.textContent = fmt(used, 2);
-    els.stLeftFuel.textContent = fmt(left, 2);
-    els.stMoreKm.textContent = fmt(moreKm, 1);
-    els.stMoreMi.textContent = fmt(kmToMiles(moreKm), 1);
-
-    renderTotal();
-
-    saveState();
+  function fmtDate(ts){
+    if(!ts) return '';
+    var dt = new Date(ts);
+    return dt.toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
   }
 
-  function coveredKmRef(){
-    var x = parseFloat(els.covered.value);
-    return isNaN(x) ? 0 : x;
+  // ------------------ Calculation & UI Sync ------------------
+  function updateCalculations(source) {
+    var price = parseFloat(priceInput.value) || 0;
+    var mileage = parseFloat(mileageInput.value) || 0;
+    var currentOdometer = parseFloat(odometerInput.value) || 0;
+
+    displayPrice.textContent = price;
+    displayMileage.textContent = mileage;
+
+    var cash = parseFloat(cashInput.value) || 0;
+    var liters = parseFloat(litersInput.value) || 0;
+
+    if (source === 'cash' && price > 0) {
+      liters = cash / price;
+      litersInput.value = liters > 0 ? liters.toFixed(2) : 0;
+    } else if (source === 'liters' && price > 0) {
+      cash = liters * price;
+      cashInput.value = cash > 0 ? cash.toFixed(0) : 0;
+    }
+
+    // Distance reachable + Current Meter
+    var additionalDist = liters * mileage;
+    var totalTargetMeter = Math.round(currentOdometer + additionalDist);
+
+    renderOdometer(totalTargetMeter);
+    renderQuickBar(additionalDist, Math.round(currentOdometer));
+    updateGauge(liters);
+    saveSettings();
   }
 
-  // ---------- running total ----------
-  function renderTotal(){
-    var totalL = 0, totalC = 0;
-    for(var i=0;i<fills.length;i++){
+  function renderQuickBar(dist, currentOdometer){
+    quickKm.textContent = fmtNum(dist, 1) + ' km';
+    quickOdo.textContent = fmtNum(currentOdometer + dist) + ' km';
+  }
+
+  function renderOdometer(val) {
+    var str = val.toString().padStart(6, '0');
+    odometerDisplay.innerHTML = '';
+    for (var i = 0; i < str.length; i++) {
+      var digit = document.createElement('div');
+      digit.className = 'odo-digit' + (i >= str.length - 2 ? ' highlight' : '');
+      digit.textContent = str[i];
+      odometerDisplay.appendChild(digit);
+    }
+    var unit = document.createElement('span');
+    unit.className = 'unit-text';
+    unit.textContent = 'km';
+    odometerDisplay.appendChild(unit);
+  }
+
+  function updateGauge(liters) {
+    // Arbitrary gauge fill scale max at 50L
+    var percentage = Math.min(Math.max(liters / 50, 0), 1);
+    var maxOffset = 251;
+    var offset = maxOffset - (maxOffset * percentage);
+    gaugeArc.style.strokeDashoffset = offset;
+  }
+
+  // ------------------ Logic ------------------
+  function addEntry(){
+    var liters = parseFloat(litersInput.value) || 0;
+    var price = parseFloat(priceInput.value) || 0;
+    var mileage = parseFloat(mileageInput.value) || 0;
+    var currentOdometer = parseFloat(odometerInput.value) || 0;
+
+    if(liters > 0){
+      var dist = Math.round(liters * mileage);
+      fills.unshift({
+        date: Date.now(),
+        litres: liters,
+        cost: liters * price,
+        km: dist,
+        odoFrom: currentOdometer,
+        odoTo: currentOdometer + dist
+      });
+      saveFills();
+      // advance odometer to reflect distance covered
+      odometerInput.value = currentOdometer + dist;
+    }
+
+    cashInput.value = 0;
+    litersInput.value = 0;
+    updateCalculations();
+  }
+
+  addEntryBtn.addEventListener('click', addEntry);
+
+  // ------------------ History Rendering ------------------
+  function renderHistory(){
+    var totalL = 0, totalC = 0, totalKm = 0;
+    for(var i = 0; i < fills.length; i++){
       totalL += fills[i].litres || 0;
       totalC += fills[i].cost || 0;
+      totalKm += fills[i].km || 0;
     }
-    var mil = g(els.mileage);
-    els.cmCount.textContent = fills.length;
-    els.cmTotalLitres.textContent = fmt(totalL, 2);
-    els.cmTotalCost.textContent = fmt(totalC, 0);
-    els.cmTotalKm.textContent = fmt(totalL * mil, 1);
-    els.cmTotalMi.textContent = fmt(kmToMiles(totalL * mil), 1);
+
+    hsCount.textContent = fills.length;
+    hsLitres.textContent = fmtNum(totalL, 2);
+    hsCost.textContent = '₹' + fmtNum(totalC, 2);
+    hsKm.textContent = fmtNum(totalKm, 1) + ' km';
 
     if(fills.length === 0){
-      els.fillList.innerHTML = 'No fills recorded yet.';
-    }else{
-      var html = '';
-      for(var j=0;j<fills.length;j++){
-        var f = fills[j];
-        var n = j + 1;
-        html += '<div>#' + n + ' &middot; &#8377;' + fmt(f.cost||0,0)
-              + ' &middot; ' + fmt(f.litres,2) + ' L &middot; ' + fmt((f.litres||0)*mil,1) + ' km</div>';
-      }
-      els.fillList.innerHTML = html;
+      historyList.innerHTML = '<div class="history-empty">Nothing recorded yet.<br>Add your first fill to start tracking.</div>';
+      return;
     }
+
+    var html = '';
+    for(var j = 0; j < fills.length; j++){
+      var f = fills[j];
+      var odoStr = (f.odoFrom != null) ? ' · ' + fmtNum(f.odoFrom) + '→' + fmtNum(f.odoTo) : '';
+      html +=
+        '<div class="history-item" data-id="' + j + '">' +
+          '<div class="hi-main">' +
+            '<div class="hi-date">' + fmtDate(f.date) + '</div>' +
+            '<div class="hi-cost">₹' + fmtNum(f.cost || 0, 2) + '</div>' +
+            '<div class="hi-sub"><span>' + fmtNum(f.litres || 0, 2) + ' L</span><span>' + fmtNum(f.km || 0, 1) + ' km</span><span>' + odoStr + '</span></div>' +
+          '</div>' +
+          '<button class="hi-del" data-del="' + j + '" aria-label="Delete entry">✕</button>' +
+        '</div>';
+    }
+    historyList.innerHTML = html;
   }
 
-  function recordFill(){
-    var litres = g(els.fuelWat);
-    if(litres <= 0) return;
-    fills.push({ litres: litres, cost: litres * g(els.price) });
-    saveFills();
-    renderTotal();
-  }
+  historyList.addEventListener('click', function(e){
+    var del = e.target.closest('.hi-del');
+    if(!del) return;
+    var idx = parseInt(del.getAttribute('data-del'), 10);
+    if(!isNaN(idx) && fills[idx]){
+      fills.splice(idx, 1);
+      saveFills();
+      renderHistory();
+    }
+  });
 
-  function resetFills(){
+  clearHistoryBtn.addEventListener('click', function(){
+    if(fills.length === 0) return;
     fills = [];
     saveFills();
-    renderTotal();
-  }
-
-  // ---------- events ----------
-  function syncSlider(input, slider){
-    var v = input.value;
-    slider.value = v;
-    recalc();
-  }
-  function syncNumber(slider, input){
-    input.value = slider.value;
-    recalc();
-  }
-  els.mileageSlider.addEventListener('input', function(){ syncNumber(els.mileageSlider, els.mileage); });
-  els.mileage.addEventListener('input', function(){ syncSlider(els.mileage, els.mileageSlider); });
-
-  els.coveredSlider.addEventListener('input', function(){ syncNumber(els.coveredSlider, els.covered); });
-  els.covered.addEventListener('input', function(){ syncSlider(els.covered, els.coveredSlider); });
-
-  els.fuelWat.addEventListener('input', function(){
-    var price = g(els.price);
-    if(price > 0) els.fuelCost.value = (g(els.fuelWat) * price).toFixed(2);
-    recalc();
+    renderHistory();
   });
-  els.fuelCost.addEventListener('input', function(){
-    var price = g(els.price);
-    var amt = parseFloat(els.fuelCost.value);
-    if(price > 0 && !isNaN(amt)) els.fuelWat.value = (amt / price).toFixed(3);
-    recalc();
-  });
-  els.tripKm.addEventListener('input', recalc);
-  els.fuelType.addEventListener('change', recalc);
 
-  els.price.addEventListener('input', recalc);
+  // ------------------ Event Listeners ------------------
+  priceInput.addEventListener('input', function(){ updateCalculations('price'); });
+  mileageInput.addEventListener('input', function(){ updateCalculations('mileage'); });
+  odometerInput.addEventListener('input', function(){ updateCalculations('odometer'); });
 
-  els.btnRecord.addEventListener('click', recordFill);
-  els.btnReset.addEventListener('click', resetFills);
+  cashInput.addEventListener('input', function(){ updateCalculations('cash'); });
+  litersInput.addEventListener('input', function(){ updateCalculations('liters'); });
 
-  recalc();
+  // Initial Run
+  updateCalculations();
 })();
+</script>
 
+<script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function() {
     navigator.serviceWorker.register('sw.js').catch(function() {});
