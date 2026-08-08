@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fuel Usage Calculator</title>
+<style>
+  :root{
+    --bg:#0f172a; --card:#1e293b; --card2:#273549; --accent:#38bdf8; --accent2:#22c55e;
+    --text:#e2e8f0; --muted:#94a3b8; --border:#334155;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    background:var(--bg); color:var(--text); min-height:100vh; line-height:1.5;
+    padding:24px 16px 60px;
+  }
+  .wrap{max-width:760px; margin:0 auto;}
+  h1{font-size:1.5rem; display:flex; align-items:center; gap:10px;}
+  h1 small{font-size:.9rem; color:var(--muted); font-weight:400;}
+  .sub{color:var(--muted); margin:6px 0 20px; font-size:.95rem;}
+
+  .card{
+    background:var(--card); border:1px solid var(--border); border-radius:14px;
+    padding:18px; margin-bottom:16px;
+  }
+  .card h2{font-size:.95rem; text-transform:uppercase; letter-spacing:.08em; color:var(--accent); margin-bottom:14px;}
+  .row{display:flex; gap:12px; flex-wrap:wrap;}
+  .row .field{flex:1; min-width:150px;}
+  label{display:block; font-size:.82rem; color:var(--muted); margin-bottom:6px;}
+
+  input[type=number], input[type=text], select{
+    width:100%; padding:9px 11px; font-size:1rem; color:var(--text);
+    background:var(--card2); border:1px solid var(--border); border-radius:8px; outline:none;
+  }
+  input:focus, select:focus{border-color:var(--accent);}
+
+  /* slider */
+  .slider-group{display:flex; align-items:center; gap:14px;}
+  .slider-group input[type=range]{flex:1; accent-color:var(--accent);}
+
+  .msg{background:var(--card2); border:1px solid var(--border); border-radius:10px; padding:12px 14px; margin-top:12px; font-size:.85rem; color:var(--muted);}
+  .stat{background:var(--card2); border:1px solid var(--border); border-radius:10px; padding:14px; text-align:center; flex:1; min-width:130px;}
+  .stat .v{font-size:1.5rem; font-weight:700; color:var(--accent); word-break:break-word;}
+  .stat .v.green{color:var(--accent2);}
+  .stat .l{font-size:.75rem; color:var(--muted); margin-top:4px;}
+  .stats{display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;}
+
+  button{
+    background:var(--accent); color:#0f172a; font-weight:600; border:none; border-radius:8px;
+    padding:10px 14px; font-size:.9rem; cursor:pointer;
+  }
+  button:hover{filter:brightness(1.1);}
+  button:disabled{opacity:.6; cursor:not-allowed;}
+  button.ghost{background:transparent; border:1px solid var(--border); color:var(--text);}
+
+  .hint{font-size:.78rem; color:var(--muted); margin-top:8px;}
+  .hint a{color:var(--accent);}
+  .km-mi{font-size:.78rem; color:var(--muted);}
+  .divider{border-top:1px dashed var(--border); margin:16px 0;}
+  .toolbar{display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Fuel Usage Calculator <small>miles &amp; km</small></h1>
+  <p class="sub">Work out how far you can travel on a tank of fuel, or how much fuel you need for a trip.</p>
+
+  <!-- ============ SETTINGS ============ -->
+  <div class="card">
+    <h2>Settings</h2>
+    <div class="row">
+      <div class="field" style="min-width:200px;">
+        <label for="mileage">Vehicle mileage</label>
+        <div class="slider-group">
+          <input type="range" id="mileageSlider" min="1" max="80" step="0.5" value="18">
+          <input type="number" id="mileage" min="0" step="0.1" value="18" style="max-width:110px">
+        </div>
+        <div class="hint">km per litre (km/L).</div>
+      </div>
+      <div class="field">
+        <label for="fuelType">Fuel type</label>
+        <select id="fuelType">
+          <option value="petrol">Petrol</option>
+          <option value="diesel">Diesel</option>
+        </select>
+      </div>
+    </div>
+    <div class="row" style="margin-top:14px;">
+      <div class="field" style="max-width:340px;">
+        <label for="price">Fuel price (&#8377;/litre)</label>
+        <input type="number" id="price" min="0" step="0.01" value="105">
+        <div class="hint">Enter the current price per litre to see fuel costs.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ FUEL ON HAND ============ -->
+  <div class="card">
+    <h2>Fuel on hand</h2>
+    <div class="row">
+      <div class="field">
+        <label for="fuelWat">Fuel pumped (litres)</label>
+        <input id="fuelWat" type="number" min="0" step="0.5" value="10">
+      </div>
+      <div class="field">
+        <label for="fuelCost">Amount spent (&#8377;) <span class="link-mi">(optional)</span></label>
+        <input id="fuelCost" type="number" min="0" step="1" value="" placeholder="auto from price">
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="v" id="dCoverKm">—</div><div class="l">Distance you can cover <b>km</b></div></div>
+      <div class="stat"><div class="v green" id="dCoverMi">—</div><div class="l">Distance you can cover <b>miles</b></div></div>
+      <div class="stat"><div class="v" id="dCost">—</div><div class="l">Fuel cost (&#8377;)</div></div>
+    </div>
+  </div>
+
+  <!-- ============ TRIP NEED ============ -->
+  <div class="card">
+    <h2>Plan a trip</h2>
+    <div class="row">
+      <div class="field">
+        <label for="tripKm">Distance to cover (km)</label>
+        <input id="tripKm" type="number" min="0" step="1" value="30">
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="v" id="trFuel">—</div><div class="l">Fuel needed (litres)</div></div>
+      <div class="stat"><div class="v green" id="trCost">—</div><div class="l">Trip cost (&#8377;)</div></div>
+    </div>
+  </div>
+
+  <!-- ============ PROGRESS ============ -->
+  <div class="card">
+    <h2>Trip progress</h2>
+    <div class="field">
+      <label for="covered">Distance already covered</label>
+      <div class="slider-group">
+        <input type="range" id="coveredSlider" min="0" max="1000" step="1" value="0">
+        <input type="number" id="covered" min="0" step="1" value="0" style="max-width:140px">
+      </div>
+      <div class="hint">Slides from 0 up to the max distance your fuel can cover. With the fuel from "Fuel on hand" above.</div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="v" id="usedFuel">—</div><div class="l">Fuel used (litres)</div></div>
+      <div class="stat"><div class="v" id="leftFuel">—</div><div class="l">Fuel remaining (litres)</div></div>
+      <div class="stat"><div class="v green" id="moreKm">—</div><div class="l">You can go <b>km</b> more</div></div>
+      <div class="stat"><div class="v green" id="moreMi">—</div><div class="l">You can go <b>miles</b> more</div></div>
+    </div>
+  </div>
+
+  <p class="sub" style="text-align:center;">All values are saved in your browser and persist across refreshes.</p>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var KM_TO_MILES = 0.62137119;
+
+  var $ = function(id){ return document.getElementById(id); };
+  var els = {
+    mileageSlider:$('mileageSlider'), mileage:$('mileage'),
+    fuelType:$('fuelType'), price:$('price'),
+    fuelWat:$('fuelWat'), fuelCost:$('fuelCost'),
+    stCoverKm:$('dCoverKm'), stCoverMi:$('dCoverMi'), stCost:$('dCost'),
+    tripKm:$('tripKm'), stTrFuel:$('trFuel'), stTrCost:$('trCost'),
+    coveredSlider:$('coveredSlider'), covered:$('covered'),
+    stUsedFuel:$('usedFuel'), stLeftFuel:$('leftFuel'),
+    stMoreKm:$('moreKm'), stMoreMi:$('moreMi')
+  };
+
+  // ---------- persistence ----------
+  var LS_KEY = 'fuelCalc_v1';
+  function loadState(){
+    try{
+      var s = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
+      if(s.mileage!=null){ els.mileageSlider.value=s.mileage; els.mileage.value=s.mileage; }
+      if(s.price!=null) els.price.value=s.price;
+      if(s.fuelType!=null) els.fuelType.value=s.fuelType;
+      if(s.fuelWat!=null) els.fuelWat.value=s.fuelWat;
+      if(s.fuelCost!=null) els.fuelCost.value=s.fuelCost;
+      if(s.tripKm!=null) els.tripKm.value=s.tripKm;
+    }catch(e){}
+  }
+  function saveState(){
+    var s = {
+      mileage: parseFloat(els.mileageSlider.value),
+      price: parseFloat(els.price.value),
+      fuelType: els.fuelType.value,
+      fuelWat: els.fuelWat.value,
+      fuelCost: els.fuelCost.value,
+      tripKm: els.tripKm.value
+    };
+    try{ localStorage.setItem(LS_KEY, JSON.stringify(s)); }catch(e){}
+  }
+  loadState();
+
+  // ---------- units ----------
+  function kmToMiles(km){ return km * KM_TO_MILES; }
+  function fmt(n, d){
+    if(n == null || isNaN(n)) return '—';
+    d = d || 0;
+    return n.toLocaleString('en-IN',{maximumFractionDigits:d, minimumFractionDigits:d});
+  }
+  function g(d){ var x = parseFloat(d.value); return isNaN(x) ? 0 : x; }
+
+  // ---------- calculations ----------
+  function recalc(){
+    var mil = g(els.mileage);
+    var price = g(els.price);
+    var fuel = g(els.fuelWat);
+    var coveredKm = g(els.covered);
+
+    // fuel on hand
+    var coverKm = mil * fuel;
+    els.stCoverKm.textContent = fmt(coverKm, 1);
+    els.stCoverMi.textContent = fmt(kmToMiles(coverKm), 1);
+    var cost = g(els.fuelCost) > 0 ? g(els.fuelCost) : fuel * price;
+    els.stCost.textContent = fmt(cost, 0);
+
+    // trip need
+    var tripKm = g(els.tripKm);
+    var need = mil > 0 ? tripKm / mil : 0;
+    els.stTrFuel.textContent = fmt(need, 2);
+    els.stTrCost.textContent = fmt(need * price, 0);
+
+    // progress
+    var maxCover = coverKm;
+    // clamp slider max
+    els.coveredSlider.max = Math.max(0, maxCover);
+    var cov = Math.min(coveredKm, maxCover);
+    els.coveredSlider.value = cov; els.covered.value = cov;
+    var used = mil > 0 ? cov / mil : 0;
+    var left = Math.max(0, fuel - used);
+    var moreKm = left * mil;
+    els.stUsedFuel.textContent = fmt(used, 2);
+    els.stLeftFuel.textContent = fmt(left, 2);
+    els.stMoreKm.textContent = fmt(moreKm, 1);
+    els.stMoreMi.textContent = fmt(kmToMiles(moreKm), 1);
+
+    saveState();
+  }
+
+  // ---------- events ----------
+  function syncSlider(input, slider){
+    var v = input.value;
+    slider.value = v;
+    recalc();
+  }
+  function syncNumber(slider, input){
+    input.value = slider.value;
+    recalc();
+  }
+  els.mileageSlider.addEventListener('input', function(){ syncNumber(els.mileageSlider, els.mileage); });
+  els.mileage.addEventListener('input', function(){ syncSlider(els.mileage, els.mileageSlider); });
+
+  els.coveredSlider.addEventListener('input', function(){ syncNumber(els.coveredSlider, els.covered); });
+  els.covered.addEventListener('input', function(){ syncSlider(els.covered, els.coveredSlider); });
+
+  els.fuelWat.addEventListener('input', recalc);
+  els.fuelCost.addEventListener('input', recalc);
+  els.tripKm.addEventListener('input', recalc);
+  els.fuelType.addEventListener('change', recalc);
+
+  els.price.addEventListener('input', recalc);
+
+  recalc();
+</script>
+</body>
+</html>
