@@ -246,12 +246,7 @@
   function recalc(){
     var mil = g(els.mileage);
     var price = g(els.price);
-
-    // keep litres <-> amount in sync (litres is the source of truth)
     var litres = g(els.fuelWat);
-    if(price > 0){
-      els.fuelCost.value = (litres * price).toFixed(2);
-    }
 
     // fuel on hand
     var coverKm = mil * litres;
@@ -347,12 +342,15 @@
   els.coveredSlider.addEventListener('input', function(){ syncNumber(els.coveredSlider, els.covered); });
   els.covered.addEventListener('input', function(){ syncSlider(els.covered, els.coveredSlider); });
 
-  els.fuelWat.addEventListener('input', function(){ recalc(); });
+  els.fuelWat.addEventListener('input', function(){
+    var price = g(els.price);
+    if(price > 0) els.fuelCost.value = (g(els.fuelWat) * price).toFixed(2);
+    recalc();
+  });
   els.fuelCost.addEventListener('input', function(){
     var price = g(els.price);
-    if(price > 0){
-      els.fuelWat.value = (g(els.fuelCost) / price).toFixed(3);
-    }
+    var amt = parseFloat(els.fuelCost.value);
+    if(price > 0 && !isNaN(amt)) els.fuelWat.value = (amt / price).toFixed(3);
     recalc();
   });
   els.tripKm.addEventListener('input', recalc);
