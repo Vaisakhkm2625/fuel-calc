@@ -110,14 +110,32 @@
         <input id="fuelWat" type="number" min="0" step="0.5" value="10">
       </div>
       <div class="field">
-        <label for="fuelCost">Amount spent (&#8377;) <span class="link-mi">(optional)</span></label>
-        <input id="fuelCost" type="number" min="0" step="1" value="" placeholder="auto from price">
+        <label for="fuelCost">Amount spent (&#8377;)</label>
+        <input id="fuelCost" type="number" min="0" step="1">
+        <div class="hint">Type litres <i>or</i> rupees — the other updates automatically from the fuel price.</div>
       </div>
     </div>
     <div class="stats">
       <div class="stat"><div class="v" id="dCoverKm">—</div><div class="l">Distance you can cover <b>km</b></div></div>
       <div class="stat"><div class="v green" id="dCoverMi">—</div><div class="l">Distance you can cover <b>miles</b></div></div>
-      <div class="stat"><div class="v" id="dCost">—</div><div class="l">Fuel cost (&#8377;)</div></div>
+      <div class="stat"><div class="v" id="dCost">—</div><div class="l">Current fill cost (&#8377;)</div></div>
+    </div>
+  </div>
+
+  <!-- ============ RUNNING TOTAL ============ -->
+  <div class="card">
+    <h2>Running total</h2>
+    <div class="toolbar">
+      <button id="btnRecord" type="button">Record this fill</button>
+      <button class="ghost" id="btnReset" type="button">Clear history</button>
+    </div>
+    <div class="msg" id="fillList" style="margin-top:12px;">No fills recorded yet.</div>
+    <div class="stats">
+      <div class="stat"><div class="v" id="cmCount">0</div><div class="l">Fills</div></div>
+      <div class="stat"><div class="v" id="cmTotalCost">—</div><div class="l">Total spent (&#8377;)</div></div>
+      <div class="stat"><div class="v" id="cmTotalLitres">—</div><div class="l">Total fuel (litres)</div></div>
+      <div class="stat"><div class="v green" id="cmTotalKm">—</div><div class="l">Cumulative distance <b>km</b></div></div>
+      <div class="stat"><div class="v green" id="cmTotalMi">—</div><div class="l">Cumulative distance <b>miles</b></div></div>
     </div>
   </div>
 
@@ -172,8 +190,22 @@
     tripKm:$('tripKm'), stTrFuel:$('trFuel'), stTrCost:$('trCost'),
     coveredSlider:$('coveredSlider'), covered:$('covered'),
     stUsedFuel:$('usedFuel'), stLeftFuel:$('leftFuel'),
-    stMoreKm:$('moreKm'), stMoreMi:$('moreMi')
+    stMoreKm:$('moreKm'), stMoreMi:$('moreMi'),
+    btnRecord:$('btnRecord'), btnReset:$('btnReset'),
+    cmCount:$('cmCount'), cmTotalCost:$('cmTotalCost'), cmTotalLitres:$('cmTotalLitres'),
+    cmTotalKm:$('cmTotalKm'), cmTotalMi:$('cmTotalMi'), fillList:$('fillList')
   };
+
+  var FILLS_KEY = 'fuelCalc_fills_v1';
+  var fills = [];
+  function loadFills(){
+    try{ fills = JSON.parse(localStorage.getItem(FILLS_KEY) || '[]'); }catch(e){ fills = []; }
+    if(!Array.isArray(fills)) fills = [];
+  }
+  function saveFills(){
+    try{ localStorage.setItem(FILLS_KEY, JSON.stringify(fills)); }catch(e){}
+  }
+  loadFills();
 
   // ---------- persistence ----------
   var LS_KEY = 'fuelCalc_v1';
@@ -214,15 +246,18 @@
   function recalc(){
     var mil = g(els.mileage);
     var price = g(els.price);
-    var fuel = g(els.fuelWat);
-    var coveredKm = g(els.covered);
+
+    // keep litres <-> amount in sync (litres is the source of truth)
+    var litres = g(els.fuelWat);
+    if(price > 0){
+      els.fuelCost.value = (litres * price).toFixed(2);
+    }
 
     // fuel on hand
-    var coverKm = mil * fuel;
+    var coverKm = mil * litres;
     els.stCoverKm.textContent = fmt(coverKm, 1);
     els.stCoverMi.textContent = fmt(kmToMiles(coverKm), 1);
-    var cost = g(els.fuelCost) > 0 ? g(els.fuelCost) : fuel * price;
-    els.stCost.textContent = fmt(cost, 0);
+    els.stCost.textContent = fmt(litres * price, 2);
 
     // trip need
     var tripKm = g(els.tripKm);
@@ -234,17 +269,66 @@
     var maxCover = coverKm;
     // clamp slider max
     els.coveredSlider.max = Math.max(0, maxCover);
-    var cov = Math.min(coveredKm, maxCover);
+    var cov = Math.min(coveredKmRef(), maxCover);
     els.coveredSlider.value = cov; els.covered.value = cov;
     var used = mil > 0 ? cov / mil : 0;
-    var left = Math.max(0, fuel - used);
+    var left = Math.max(0, litres - used);
     var moreKm = left * mil;
     els.stUsedFuel.textContent = fmt(used, 2);
     els.stLeftFuel.textContent = fmt(left, 2);
     els.stMoreKm.textContent = fmt(moreKm, 1);
     els.stMoreMi.textContent = fmt(kmToMiles(moreKm), 1);
 
+    renderTotal();
+
     saveState();
+  }
+
+  function coveredKmRef(){
+    var x = parseFloat(els.covered.value);
+    return isNaN(x) ? 0 : x;
+  }
+
+  // ---------- running total ----------
+  function renderTotal(){
+    var totalL = 0, totalC = 0;
+    for(var i=0;i<fills.length;i++){
+      totalL += fills[i].litres || 0;
+      totalC += fills[i].cost || 0;
+    }
+    var mil = g(els.mileage);
+    els.cmCount.textContent = fills.length;
+    els.cmTotalLitres.textContent = fmt(totalL, 2);
+    els.cmTotalCost.textContent = fmt(totalC, 0);
+    els.cmTotalKm.textContent = fmt(totalL * mil, 1);
+    els.cmTotalMi.textContent = fmt(kmToMiles(totalL * mil), 1);
+
+    if(fills.length === 0){
+      els.fillList.innerHTML = 'No fills recorded yet.';
+    }else{
+      var html = '';
+      for(var j=0;j<fills.length;j++){
+        var f = fills[j];
+        var n = j + 1;
+        html += '<div>#' + n + ' &middot; &#8377;' + fmt(f.cost||0,0)
+              + ' &middot; ' + fmt(f.litres,2) + ' L &middot; ' + fmt((f.litres||0)*mil,1) + ' km</div>';
+      }
+      els.fillList.innerHTML = html;
+    }
+  }
+
+  function recordFill(){
+    var litres = g(els.fuelWat);
+    if(litres <= 0) return;
+    fills.push({ litres: litres, cost: litres * g(els.price) });
+    saveFills();
+    renderTotal();
+  }
+
+  function resetFills(){
+    fills = [];
+    saveFills();
+    renderTotal();
   }
 
   // ---------- events ----------
@@ -263,12 +347,21 @@
   els.coveredSlider.addEventListener('input', function(){ syncNumber(els.coveredSlider, els.covered); });
   els.covered.addEventListener('input', function(){ syncSlider(els.covered, els.coveredSlider); });
 
-  els.fuelWat.addEventListener('input', recalc);
-  els.fuelCost.addEventListener('input', recalc);
+  els.fuelWat.addEventListener('input', function(){ recalc(); });
+  els.fuelCost.addEventListener('input', function(){
+    var price = g(els.price);
+    if(price > 0){
+      els.fuelWat.value = (g(els.fuelCost) / price).toFixed(3);
+    }
+    recalc();
+  });
   els.tripKm.addEventListener('input', recalc);
   els.fuelType.addEventListener('change', recalc);
 
   els.price.addEventListener('input', recalc);
+
+  els.btnRecord.addEventListener('click', recordFill);
+  els.btnReset.addEventListener('click', resetFills);
 
   recalc();
 })();

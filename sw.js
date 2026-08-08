@@ -1,6 +1,6 @@
 "use strict";
 
-var CACHE_NAME = "fuel-calc-v1";
+var CACHE_NAME = "fuel-calc-v2";
 var CORE_ASSETS = [
   "./",
   "./index.html",
